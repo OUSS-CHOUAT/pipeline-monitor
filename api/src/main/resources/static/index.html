@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>pipeline-monitor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>pipeline-monitor</h1>
+    <p class="subtitle">Suivi du pipeline éCO2mix (données RTE, Open Data Réseaux-Énergies)</p>
+  </header>
+
+  <main>
+    <!-- 1. État du pipeline (rempli par app.js à partir de /api/status) -->
+    <section id="status" class="status status-unknown" aria-live="polite">
+      <span class="status-label">Chargement…</span>
+      <span class="status-message"></span>
+    </section>
+
+    <!-- 2. Chiffres clés -->
+    <section class="tiles">
+      <div class="tile">
+        <div class="tile-label">Consommation</div>
+        <div class="tile-value" id="tile-conso">–</div>
+        <div class="tile-note" id="tile-conso-date"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Taux de CO2</div>
+        <div class="tile-value" id="tile-co2">–</div>
+        <div class="tile-note">g de CO2 par kWh produit</div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Dernière exécution réussie</div>
+        <div class="tile-value" id="tile-last-success">–</div>
+        <div class="tile-note" id="tile-last-success-ago"></div>
+      </div>
+      <div class="tile">
+        <div class="tile-label">Lignes en base</div>
+        <div class="tile-value" id="tile-rows">–</div>
+        <div class="tile-note">une mesure toutes les 15 min</div>
+      </div>
+    </section>
+
+    <!-- 3. Période affichée : un seul filtre pour les deux graphiques -->
+    <div class="toolbar" role="group" aria-label="Période affichée">
+      <button type="button" data-range="24" class="active">24 heures</button>
+      <button type="button" data-range="168">7 jours</button>
+      <button type="button" data-range="720">30 jours</button>
+    </div>
+
+    <section class="card">
+      <h2>Production par source et consommation</h2>
+      <p class="card-subtitle">En MW. Les surfaces empilées donnent la production totale.</p>
+      <div class="chart-box chart-tall"><canvas id="chart-production"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Taux de CO2</h2>
+      <p class="card-subtitle">En g/kWh.</p>
+      <div class="chart-box"><canvas id="chart-co2"></canvas></div>
+    </section>
+
+    <!-- 4. Journal des exécutions -->
+    <section class="card">
+      <h2>Dernières exécutions</h2>
+      <table class="runs">
+        <thead>
+          <tr>
+            <th>N°</th>
+            <th>Début</th>
+            <th>Durée</th>
+            <th>Statut</th>
+            <th class="num">Extraites</th>
+            <th class="num">Chargées</th>
+            <th class="num">Rejetées</th>
+            <th>Erreur</th>
+          </tr>
+        </thead>
+        <tbody id="runs-body"></tbody>
+      </table>
+    </section>
+
+    <!-- Les mêmes données que les graphiques, sous forme de tableau -->
+    <details class="card">
+      <summary>Voir les données des graphiques en tableau</summary>
+      <div class="table-scroll">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th class="num">Consommation</th>
+            <th class="num">Nucléaire</th>
+            <th class="num">Éolien</th>
+            <th class="num">Hydraulique</th>
+            <th class="num">Solaire</th>
+            <th class="num">Fossiles</th>
+            <th class="num">Bioénergies</th>
+            <th class="num">CO2</th>
+          </tr>
+        </thead>
+        <tbody id="data-body"></tbody>
+      </table>
+      </div>
+    </details>
+  </main>
+
+  <footer>
+    <span id="refreshed-at"></span> · mise à jour automatique toutes les 5 minutes
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
