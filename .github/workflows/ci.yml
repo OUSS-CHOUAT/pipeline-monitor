@@ -1,0 +1,76 @@
+# Intégration continue : à chaque push ou pull request, GitHub lance ces tests
+# sur une machine Linux neuve. Si un test échoue, le commit est marqué en rouge.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python:
+    name: Pipeline Python (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest -v
+
+  java:
+    name: API Spring Boot (JUnit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B test
+        working-directory: api
+
+  integration:
+    name: Intégration (schema.sql + API sur un vrai PostgreSQL)
+    runs-on: ubuntu-latest
+    needs: [python, java]
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: pipeline_monitor
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: pipeline_monitor
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      INTEGRATION_DB: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Créer les tables avec schema.sql
+        run: python init_db.py
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Démarrer l'API sur cette base
+        run: ./mvnw -B test -Dtest=SchemaIntegrationTest
+        working-directory: api
